@@ -575,7 +575,7 @@ const handleMessageClick = (event) => {
                     </p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <!-- Block/Unblock Button --> Testing
+                    <!-- Block/Unblock Button --> 
                     <button
                         @click="isUserBlocked ? unblockUser() : blockUser()"
                         class="p-2 rounded-lg transition-colors"
