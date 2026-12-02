@@ -287,7 +287,11 @@ const groupMessages = computed(() => {
             currentGroup.messages.push(message);
         } else {
             currentGroup = {
-                sender: message.sender,
+                sender: message.sender || {
+                    id: message.sender_id,
+                    name: 'Former member',
+                    profile_picture: null,
+                },
                 isOwn: message.sender_id === page.props.auth.user.id,
                 messages: [message]
             };
@@ -664,7 +668,7 @@ const handleMessageClick = (event) => {
                             <div v-if="getProfilePicture(group.sender)"
                                 class="w-11 h-11 rounded-full overflow-hidden ring-2 ring-transparent hover:ring-teal-500/30 transition-all shadow-sm cursor-pointer relative group/msgavatar"
                                 @click="openUserLightbox(group.sender)">
-                                <img :src="getProfilePicture(group.sender)" :alt="group.sender.name" class="w-full h-full object-cover object-top" />
+                                <img :src="getProfilePicture(group.sender)" :alt="group.sender?.name" class="w-full h-full object-cover object-top" />
                                 <div class="absolute inset-0 rounded-full bg-black/30 flex items-center justify-center opacity-0 group-hover/msgavatar:opacity-100 transition-opacity duration-150">
                                     <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
@@ -676,7 +680,7 @@ const handleMessageClick = (event) => {
                                 'w-11 h-11 rounded-full flex items-center justify-center text-sm font-semibold ring-2 ring-transparent hover:ring-teal-500/30 transition-all shadow-sm',
                                 isDark ? 'bg-gradient-to-br from-teal-500 to-cyan-500 text-white' : 'bg-gradient-to-br from-teal-500 to-cyan-500 text-white'
                             ]">
-                                {{ getInitials(group.sender.name) }}
+                                {{ getInitials(group.sender?.name) }}
                             </div>
                         </div>
 

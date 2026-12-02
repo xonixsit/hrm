@@ -136,8 +136,22 @@ const truncate = (text = '', n = 40) =>
     text.length > n ? text.slice(0, n - 1) + '…' : text;
 
 // Open chat window for a conversation
-const openChat = (conversation) => {
+const openChat = async (conversation) => {
     if (conversation.type === 'group') {
+        // Admins can see groups they haven't joined yet — join before opening,
+        // otherwise the show page returns 403 for non-participants.
+        if (conversation.is_member === false) {
+            startingChatWith.value = conversation.id;
+            try {
+                await axios.post(route('team-messaging.groups.join', conversation.id));
+            } catch (e) {
+                console.warn('[ChatSidebar] join group failed:', e.message);
+                return;
+            } finally {
+                startingChatWith.value = null;
+            }
+            await loadData();
+        }
         router.visit(route('team-messaging.show', { conversation: conversation.id }));
         return;
     }

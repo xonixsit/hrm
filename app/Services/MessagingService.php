@@ -146,8 +146,8 @@ class MessagingService
             return [];
         }
 
-        $userIds = $messages->pluck('user_id')->unique()->toArray();
-        $users   = User::whereIn('id', $userIds)->get()->keyBy('id');
+        $userIds = $messages->pluck('user_id')->unique()->filter()->toArray();
+        $users   = User::withTrashed()->whereIn('id', $userIds)->get()->keyBy('id');
 
         $readMsgIds = DB::table('chat_events')
             ->whereIn('made_id', $messages->pluck('id'))
