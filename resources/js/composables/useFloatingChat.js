@@ -52,6 +52,7 @@ export function openFloatingChat(user, conversationId = null) {
         userAvatar:     user.profile_picture ?? user.avatar ?? null,
         conversationId: conversationId,
         minimized:      false,
+        maximized:      false,
         unread:         0,
     });
     console.log('[FloatChat] window added, total:', floatingWindows.value.length);
@@ -71,6 +72,16 @@ export function minimizeFloatingChat(userId) {
 export function restoreFloatingChat(userId) {
     const w = floatingWindows.value.find(w => w.userId === userId);
     if (w) { w.minimized = false; w.unread = 0; }
+}
+
+export function maximizeFloatingChat(userId) {
+    const w = floatingWindows.value.find(w => w.userId === userId);
+    if (w) { w.maximized = true; w.minimized = false; }
+}
+
+export function unmaximizeFloatingChat(userId) {
+    const w = floatingWindows.value.find(w => w.userId === userId);
+    if (w) w.maximized = false;
 }
 
 export function markFloatingUnread(userId) {

@@ -9,6 +9,8 @@ import {
     closeFloatingChat,
     minimizeFloatingChat,
     restoreFloatingChat,
+    maximizeFloatingChat,
+    unmaximizeFloatingChat,
 } from '@/composables/useFloatingChat';
 import axios from 'axios';
 import RichTextEditor from '@/Components/Chat/RichTextEditor.vue';
@@ -254,9 +256,9 @@ watch(floatingWindows, async (wins) => {
             <div
                 v-for="win in floatingWindows"
                 :key="win.userId"
-                class="pointer-events-auto flex flex-col rounded-2xl overflow-hidden shadow-2xl"
+                class="pointer-events-auto flex flex-col rounded-2xl overflow-hidden shadow-2xl transition-all duration-200"
                 :class="isDark ? 'border border-gray-700' : 'border border-slate-200'"
-                style="width: 300px;"
+                :style="win.maximized ? 'width:480px;' : 'width:300px;'"
             >
                 <!-- ── Header — always visible ── -->
                 <div
@@ -287,6 +289,23 @@ watch(floatingWindows, async (wins) => {
                         class="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"
                     >{{ win.unread }}</span>
 
+                    <!-- Maximize / restore -->
+                    <button
+                        v-if="!win.minimized"
+                        class="flex-shrink-0 p-0.5 rounded text-white/70 hover:text-white hover:bg-white/20 transition-colors"
+                        @click.stop="win.maximized ? unmaximizeFloatingChat(win.userId) : maximizeFloatingChat(win.userId)"
+                        :title="win.maximized ? 'Restore' : 'Maximize'"
+                    >
+                        <!-- maximize icon (two arrows pointing out) -->
+                        <svg v-if="!win.maximized" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                        </svg>
+                        <!-- restore icon (two arrows pointing in) -->
+                        <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 9V4m0 5H4m5 0L3 3m12 6h5m-5 0V4m0 5l6-6M9 15v5m0-5H4m5 5l-6 6m12-6h5m-5 0v5m0-5l6 6"/>
+                        </svg>
+                    </button>
+
                     <!-- Minimise / restore chevron -->
                     <button
                         class="flex-shrink-0 p-0.5 rounded text-white/70 hover:text-white hover:bg-white/20 transition-colors"
@@ -312,7 +331,7 @@ watch(floatingWindows, async (wins) => {
 
                 <!-- ── Body — hidden when minimised (like Google Chat) ── -->
                 <Transition name="chat-body">
-                    <div v-if="!win.minimized" class="flex flex-col" style="height: 360px;">
+                    <div v-if="!win.minimized" class="flex flex-col" :style="win.maximized ? 'height:520px;' : 'height:360px;'">
 
                         <!-- Messages -->
                         <div
