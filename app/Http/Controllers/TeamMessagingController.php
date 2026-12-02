@@ -60,7 +60,7 @@ class TeamMessagingController extends Controller
     
     // ─── Page load ────────────────────────────────────────────────────────────
 
-    public function index()
+    public function index(Request $request)
     {
         $user            = Auth::user();
         $isAdmin         = $user->hasRole('Admin');
@@ -144,7 +144,17 @@ class TeamMessagingController extends Controller
         $blockedUsers = $users->filter(fn($u) => in_array($u['id'], $blockedUserIds))->values();
         $regularUsers = $users->filter(fn($u) => !in_array($u['id'], $blockedUserIds))->values();
 
-        return Inertia::render('TeamMessaging/Index', [
+        // Inertia page render (full TeamMessaging page)
+        if (! $request->expectsJson()) {
+            return Inertia::render('TeamMessaging/Index', [
+                'conversations' => $conversations,
+                'users'         => $regularUsers,
+                'blockedUsers'  => $blockedUsers,
+            ]);
+        }
+
+        // JSON payload for XHR consumers (ChatSidebar)
+        return response()->json([
             'conversations' => $conversations,
             'users'         => $regularUsers,
             'blockedUsers'  => $blockedUsers,

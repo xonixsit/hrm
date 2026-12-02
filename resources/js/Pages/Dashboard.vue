@@ -20,7 +20,24 @@
         </div>
       </div> -->
 
-      <div class="flex space-x-3">
+      <div class="flex items-center gap-3">
+        <!-- Share an Idea + Refer Someone — non-admin, inline with header -->
+        <template v-if="!isAdmin">
+          <button @click="showIdeaBox = true"
+            class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
+            style="background:linear-gradient(135deg,#006970,#00a9b4)">
+            💡 Share an Idea
+          </button>
+          <button @click="$inertia.visit(route('referrals.create'))"
+            class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
+            style="background:linear-gradient(135deg,#7c3aed,#a855f7)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+            </svg>
+            Refer Someone
+          </button>
+        </template>
+
         <button v-for="action in headerActions" :key="action.id" @click="action.handler" :disabled="action.disabled"
           :class="[
             'inline-flex items-center px-4 py-2 rounded-lg transition-all duration-200 text-sm font-medium',
@@ -110,7 +127,7 @@
       </div>
 
       <!-- Main Content Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
 
         <!-- Left Column: Action Required & Approvals -->
         <div class="lg:col-span-2 space-y-4">
@@ -153,10 +170,6 @@
 
           <!-- Break Monitoring Dashboard -->
           <BreakMonitoringWidget :break-violations="breakViolations" />
-          
-          <!-- Timezone & Weather Widget -->
-           <TimezoneWeatherWidget location="Chicago" />
-
 
           <!-- Competency Management Dashboard -->
           <UnifiedCard title="Competency Management" description="Track and manage employee competencies"
@@ -305,6 +318,11 @@
             </div>
           </UnifiedCard>
         </div>
+
+        <!-- Chat Sidebar (Right Side) -->
+        <div class="lg:col-span-1 lg:sticky lg:top-4 h-[calc(100vh-8rem)]">
+          <ChatSidebar v-show="isAdmin" />
+        </div>
       </div>
     </div>
 
@@ -316,35 +334,8 @@
 
     <!-- Employee Dashboard Layout -->
     <div v-else class="employee-layout">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
-        <!-- Idea Box + Refer Someone floating triggers -->
-        <div class="lg:col-span-3">
-          <div class="flex justify-end mb-2 pt-0 gap-3">
-            <!-- Share an Idea button -->
-            <div class="relative inline-flex items-end">
-              <img src="/images/getanidea.svg" alt="Get an Idea"
-                class="absolute transition-transform group-hover:scale-105 pointer-events-none z-10"
-                style="width:90px;height:90px;bottom:0;left:-70px;" />
-              <button @click="showIdeaBox = true"
-                class="group flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
-                style="background:linear-gradient(135deg,#006970,#00a9b4)">
-                Share an Idea
-              </button>
-            </div>
-            <!-- Refer Someone button -->
-            <div class="relative inline-flex items-end">
-              <button @click="$inertia.visit(route('referrals.create'))"
-                class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
-                style="background:linear-gradient(135deg,#7c3aed,#a855f7)">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-                </svg>
-                Refer Someone
-              </button>
-            </div>
-          </div>
-        </div>
 
         <!-- Main Dashboard Content -->
         <div class="lg:col-span-3">
@@ -355,9 +346,9 @@
         </div>
 
         <!-- Right Sidebar -->
-        <!-- <div class="lg:col-span-1 space-y-4">  -->
-        <!-- Additional widgets can be added here -->
-        <!-- </div> -->
+        <div class="lg:col-span-1 lg:sticky lg:top-4 h-[calc(100vh-8rem)]">
+          <ChatSidebar />
+        </div>
       </div>
     </div>
 
@@ -539,7 +530,8 @@
   import BirthdayPopup from '@/Components/Dashboard/BirthdayPopup.vue';
   import AttendanceTrackingWidget from '@/Components/Dashboard/AttendanceTrackingWidget.vue';
   import BreakMonitoringWidget from '@/Components/Dashboard/BreakMonitoringWidget.vue';
-  import TimezoneWeatherWidget from '@/Components/Dashboard/TimezoneWeatherWidget.vue';
+
+  import ChatSidebar from '@/Components/Chat/ChatSidebar.vue';
 
   // Icons
   import {
