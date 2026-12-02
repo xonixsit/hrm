@@ -235,8 +235,8 @@ export function useChatNotifications() {
             }
         }
 
-        pollInterval = setInterval(poll, 8000);
-        console.log('[Notif] Polling every 8s');
+        pollInterval = setInterval(poll, 30000);
+        console.log('[Notif] Polling every 30s');
     });
 
     // Don't clear on unmount — Inertia remounts layout on navigation

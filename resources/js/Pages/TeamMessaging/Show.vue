@@ -98,12 +98,12 @@ onMounted(async () => {
         console.error('Initial message load failed:', error);
     }
 
-    // Polling for new messages every 2 seconds
+    // Polling for new messages every 15 seconds (reduced from 2s to lower DB load)
     console.log('Setting up polling interval');
     pollingInterval = setInterval(() => {
         console.log('Polling interval triggered');
         checkForNewMessages();
-    }, 2000);
+    }, 15000);
     console.log('Polling interval set up successfully');
 });
 
