@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
+import { usePage, router } from '@inertiajs/vue3';
 import { useTheme } from '@/composables/useTheme';
 import { floatingWindows, openFloatingChat } from '@/composables/useFloatingChat';
 import axios from 'axios';
+import DOMPurify from 'dompurify';
 import { route } from 'ziggy';
 
 const { isDark } = useTheme();
@@ -13,6 +14,7 @@ const currentUserId = computed(() => page.props.auth?.user?.id);
 
 // Sidebar state
 const isOpen = ref(true);
+const activeTab = ref('people'); // 'groups' | 'people'
 const search = ref('');
 const conversations = ref([]);
 const users = ref([]);
@@ -20,7 +22,20 @@ const unreadCounts = ref({});
 const loading = ref(true);
 const startingChatWith = ref(null);
 
+const tabs = [
+    { key: 'groups', label: 'Groups' },
+    { key: 'people', label: 'People' },
+];
+
 const normalize = (s) => (s || '').toString().toLowerCase().trim();
+
+const filteredConversations = computed(() => {
+    const q = normalize(search.value);
+    return conversations.value
+        .filter(c => c.type === 'group')
+        .filter(c => !q || normalize(c.name).includes(q)
+            || normalize(c.last_message?.message).includes(q));
+});
 
 const filteredUsers = computed(() => {
     const q = normalize(search.value);
@@ -32,9 +47,18 @@ const filteredUsers = computed(() => {
             || normalize(u.employee?.position).includes(q));
 });
 
+const visibleList = computed(() => {
+    if (activeTab.value === 'groups') return filteredConversations.value;
+    return filteredUsers.value;
+});
+
 const totalUnread = computed(() =>
-    conversations.value.filter(c => c.type === 'private').reduce((sum, c) => sum + (getUnreadCount(c.id) || c.unread_count || 0), 0)
+    conversations.value.reduce((sum, c) => sum + (getUnreadCount(c.id) || c.unread_count || 0), 0)
 );
+
+const toggleSidebar = () => {
+    isOpen.value = !isOpen.value;
+};
 
 // Load conversations, groups and users
 const loadData = async () => {
@@ -94,12 +118,37 @@ const getUserUnreadCount = (userId) => {
     return recent ? getUnreadCount(recent.id) : 0;
 };
 
+const sanitize = (html) => DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+
+// Plain-text preview for rich-text message bodies: sanitize, then extract text
+const previewText = (html) => {
+    const clean = sanitize(html || '');
+    const el = document.createElement('div');
+    el.innerHTML = clean;
+    return el.textContent || '';
+};
+
 // Display helpers
 const initials = (name = '') =>
     name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
 const truncate = (text = '', n = 40) =>
     text.length > n ? text.slice(0, n - 1) + '…' : text;
+
+// Open chat window for a conversation
+const openChat = (conversation) => {
+    if (conversation.type === 'group') {
+        router.visit(route('team-messaging.show', { conversation: conversation.id }));
+        return;
+    }
+    const other = conversation.other_user;
+    if (!other) return;
+    openFloatingChat({
+        id: other.id,
+        name: other.name,
+        profile_picture: other.profile_picture,
+    }, conversation.id);
+};
 
 // Watch for floating window changes to update unread counts
 watch(floatingWindows, (wins) => {
@@ -196,10 +245,35 @@ onUnmounted(() => {
                     </label>
                 </div>
 
+                <!-- Segmented tab control -->
+                <div
+                    class="flex gap-1 mx-3 my-2 p-1 rounded-xl bg-gray-100 dark:bg-gray-800 flex-shrink-0"
+                    role="tablist"
+                    aria-label="Chat sections"
+                >
+                    <button
+                        v-for="tab in tabs"
+                        :key="tab.key"
+                        :id="`chat-tab-${tab.key}`"
+                        role="tab"
+                        :aria-selected="activeTab === tab.key"
+                        :aria-controls="`chat-panel-${tab.key}`"
+                        @click="activeTab = tab.key"
+                        class="flex-1 py-1.5 text-[13px] font-medium rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50"
+                        :class="activeTab === tab.key
+                            ? 'bg-white dark:bg-gray-700 text-teal-700 dark:text-teal-300 shadow-sm'
+                            : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'"
+                    >
+                        {{ tab.label }}
+                    </button>
+                </div>
+
                 <!-- List -->
                 <div
                     class="flex-1 overflow-y-auto px-3 pb-3"
-                    id="chat-panel-people"
+                    :id="`chat-panel-${activeTab}`"
+                    :role="activeTab === 'people' ? undefined : 'tabpanel'"
+                    :aria-labelledby="activeTab === 'people' ? undefined : `chat-tab-${activeTab}`"
                     tabindex="0"
                 >
                     <!-- Loading skeleton -->
@@ -219,21 +293,73 @@ onUnmounted(() => {
 
                     <!-- Empty state -->
                     <div
-                        v-else-if="filteredUsers.length === 0"
+                        v-else-if="visibleList.length === 0"
                         class="flex flex-col items-center justify-center py-14 px-6 text-center"
                     >
                         <div class="flex items-center justify-center w-16 h-16 rounded-3xl bg-teal-50 dark:bg-teal-900/30 text-teal-500 dark:text-teal-300 mb-4">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                <path v-if="activeTab === 'groups'" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                                <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                             </svg>
                         </div>
                         <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            {{ search ? 'No results found' : 'No people available' }}
+                            {{ search ? 'No results found' : (activeTab === 'groups' ? 'No groups yet' : 'No people available') }}
                         </p>
                         <p class="text-xs text-gray-400 dark:text-gray-500 mt-1 max-w-[220px]">
-                            {{ search ? 'Try a different name or keyword.' : 'Colleagues will appear here once they join.' }}
+                            {{ search ? 'Try a different name or keyword.' : (activeTab === 'groups' ? 'Create a group to start chatting with multiple people.' : 'Colleagues will appear here once they join.') }}
                         </p>
                     </div>
+
+                    <!-- Groups list -->
+                    <ul v-else-if="activeTab === 'groups'" class="space-y-1" aria-label="Groups">
+                        <li
+                            v-for="conv in filteredConversations"
+                            :key="conv.id"
+                        >
+                            <button
+                                class="w-full flex items-center gap-3 p-2.5 rounded-2xl text-left hover:bg-gray-50 dark:hover:bg-gray-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/50 transition-all duration-200 group"
+                                :class="startingChatWith === conv.id ? 'opacity-50 pointer-events-none' : ''"
+                                :disabled="startingChatWith === conv.id"
+                                :aria-busy="startingChatWith === conv.id"
+                                @click="openChat(conv)"
+                            >
+                                <!-- Avatar -->
+                                <div class="relative flex-shrink-0">
+                                    <span
+                                        class="flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-500 text-white shadow-inner"
+                                        aria-hidden="true"
+                                    >
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                        </svg>
+                                    </span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{{ conv.name }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                        {{ conv.participant_count }} member{{ conv.participant_count !== 1 ? 's' : '' }}
+                                    </p>
+                                    <p class="text-[11px] text-gray-400 dark:text-gray-500 truncate mt-0.5">
+                                        {{ truncate(previewText(conv.last_message?.message || 'No messages yet')) }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <span
+                                        v-if="getUnreadCount(conv.id) > 0"
+                                        class="flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-teal-500 text-white text-[10px] font-bold shadow-sm"
+                                    >
+                                        {{ getUnreadCount(conv.id) > 99 ? '99+' : getUnreadCount(conv.id) }}
+                                    </span>
+                                    <svg
+                                        class="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-teal-500 transition-colors flex-shrink-0"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                                    </svg>
+                                </div>
+                            </button>
+                        </li>
+                    </ul>
 
                     <!-- People list -->
                     <ul v-else class="space-y-1" aria-label="People">
