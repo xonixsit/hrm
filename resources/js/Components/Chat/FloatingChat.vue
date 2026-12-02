@@ -34,16 +34,19 @@ const _initialised = typeof window !== 'undefined'
 const currentUserId = computed(() => page.props.auth?.user?.id);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const getProfilePicture = (pic) => {
+const getProfilePicture = (pic, isGroup = false) => {
     if (!pic) return null;
+    if (isGroup) return null;
     if (pic.startsWith('http') || pic.startsWith('/storage/') || pic.startsWith('/images/')) return pic;
     return '/' + pic.replace(/^\//, '');
 };
 
-const getInitials = (name) => {
-    if (!name) return '?';
+const getInitials = (name, isGroup = false) => {
+    if (!name) return isGroup ? 'G' : '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 };
+
+const isGroupChat = (win) => String(win.userId).startsWith('group-');
 
 const formatTime = (date) => {
     if (!date) return '';
@@ -60,25 +63,27 @@ const normaliseMsg = (m) => ({
     isTemp:     m.isTemp ?? false,
 });
 
-// ── Message containers (template refs keyed by userId) ────────────────────────
+// ── Message containers (template refs keyed by window userId) ─────────────────
 const msgRefs = ref({});
 const editorRefs = ref({});
-const scrollBottom = (userId) => {
-    const el = msgRefs.value[userId];
+// Window userId is unique: plain id for private, `group-{conversationId}` for groups
+const windowKey = (win) => String(win.userId);
+const scrollBottom = (key) => {
+    const el = msgRefs.value[key];
     if (el) el.scrollTop = el.scrollHeight;
 };
 
 // ── Load messages ─────────────────────────────────────────────────────────────
 const loadMessages = async (win) => {
     if (!win.conversationId) return;
-    const s = getWindowState(win.userId);
+    const s = getWindowState(windowKey(win));
     if (s.loading) return;
     s.loading = true;
     try {
         const res  = await axios.get(route('team-messaging.messages', win.conversationId));
         s.messages = res.data.messages.map(normaliseMsg);
         markConversationReadGlobal(win.conversationId);
-        await nextTick(); scrollBottom(win.userId);
+        await nextTick(); scrollBottom(windowKey(win));
     } catch (e) {
         console.warn('[FloatChat] load failed:', e.message);
     } finally {
@@ -88,10 +93,13 @@ const loadMessages = async (win) => {
 
 const ensureConversation = async (win) => {
     if (win.conversationId) {
-        const s = getWindowState(win.userId);
+        const s = getWindowState(windowKey(win));
         if (s.messages.length === 0) await loadMessages(win);
         return;
     }
+    // For group chats, conversation already exists; only create for private
+    if (isGroupChat(win)) return;
+    
     try {
         const res = await axios.post(route('team-messaging.store'), { user_id: win.userId });
         win.conversationId = res.data.conversation_id;
@@ -138,7 +146,7 @@ const sendMessage = async (win) => {
         created_at: new Date().toISOString(), 
         isTemp: true,
     });
-    await nextTick(); scrollBottom(win.userId);
+    await nextTick(); scrollBottom(windowKey(win));
     
     try {
         const res = await axios.post(route('team-messaging.send', win.conversationId), { message: finalHtml });
@@ -152,7 +160,7 @@ const sendMessage = async (win) => {
         editor.setHTML(finalHtml);
     } finally {
         s.sending = false;
-        await nextTick(); scrollBottom(win.userId);
+        await nextTick(); scrollBottom(windowKey(win));
     }
 };
 
@@ -169,7 +177,7 @@ const subscribeEcho = (win) => {
                 if (data.sender_id === currentUserId.value) return;
                 if (!s.messages.some(m => m.id === data.id)) {
                     s.messages.push(normaliseMsg(data));
-                    if (!win.minimized) nextTick(() => scrollBottom(win.userId));
+                    if (!win.minimized) nextTick(() => scrollBottom(windowKey(win)));
                     else win.unread++;
                 }
                 markConversationReadGlobal(win.conversationId);
@@ -195,7 +203,7 @@ const startPoll = (win) => {
             const real  = s.messages.filter(m => !m.isTemp).length;
             if (fresh.length > real) {
                 s.messages = [...fresh, ...s.messages.filter(m => m.isTemp)];
-                await nextTick(); scrollBottom(win.userId);
+                await nextTick(); scrollBottom(windowKey(win));
             }
         } catch (_) {}
     }, 4000);
@@ -214,7 +222,7 @@ onMounted(async () => {
             }
             subscribeEcho(win);
             startPoll(win);
-            await nextTick(); scrollBottom(win.userId);
+            await nextTick(); scrollBottom(windowKey(win));
         }
     }
 });
@@ -237,7 +245,7 @@ watch(floatingWindows, async (wins) => {
             subscribeEcho(win);
             startPoll(win);
             if (win.conversationId) markConversationReadGlobal(win.conversationId);
-            await nextTick(); scrollBottom(win.userId);
+            await nextTick(); scrollBottom(windowKey(win));
         }
     }
     // Remove init flag for closed windows

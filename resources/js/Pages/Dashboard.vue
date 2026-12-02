@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <AuthenticatedLayout>
     <template #header>
       {{ pageTitle }}
@@ -21,12 +21,12 @@
       </div> -->
 
       <div class="flex items-center gap-3">
-        <!-- Share an Idea + Refer Someone — non-admin, inline with header -->
+        <!-- Share an Idea + Refer Someone â€” non-admin, inline with header -->
         <template v-if="!isAdmin">
           <button @click="showIdeaBox = true"
             class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
             style="background:linear-gradient(135deg,#006970,#00a9b4)">
-            💡 Share an Idea
+            ðŸ’¡ Share an Idea
           </button>
           <button @click="$inertia.visit(route('referrals.create'))"
             class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
@@ -54,12 +54,12 @@
       </div>
     </template>
 
-    <!-- ── Raksha Bandhan Banner — shown for all roles on August 28, 2026 ──────────────── -->
+    <!-- â”€â”€ Raksha Bandhan Banner â€” shown for all roles on August 28, 2026 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
     <div v-if="showRakshaBandhanBanner" class="mb-6">
       <RakshaBandhanBanner />
     </div>
 
-    <!-- ── Independence Day Banner — shown for all roles ──────────────── -->
+    <!-- â”€â”€ Independence Day Banner â€” shown for all roles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
     <!-- Temporarily hidden
     <div class="mb-6">
       <IndependenceDayBanner />
@@ -70,7 +70,7 @@
     <div v-if="isAdmin" class="space-y-6">
 
       <!-- Key Metrics Overview -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <UnifiedStatsCard :value="adminStats.totalEmployees" label="Total Employees" description="Active workforce"
           :icon="UsersIcon" variant="primary" :trend="adminStats.employeeTrend" route="employees.index"
           :loading="loading" />
@@ -93,25 +93,15 @@
           :statusText="adminStats.pendingLeaves > 10 ? 'High' : 'Normal'" route="leaves.index"
           :urgent="adminStats.pendingLeaves > 15" :loading="loading" />
 
-        <UnifiedStatsCard :value="adminStats.pendingAssessments" label="Pending Assessments" description="Review status"
-          :icon="AcademicCapIcon" variant="info" :status="adminStats.pendingAssessments > 5 ? 'warning' : 'good'"
-          :statusText="adminStats.pendingAssessments > 5 ? 'Review' : 'On Track'" route="assessment-dashboard"
-          :loading="loading" />
       </div>
 
       <!-- Performance Metrics -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <UnifiedStatsCard :value="(adminStats.attendanceRate || 0) + '%'" label="Attendance Rate"
           description="This month" :icon="ClockIcon" variant="info" :trend="adminStats.attendanceTrend || 0"
           :status="(adminStats.attendanceRate || 0) > 95 ? 'excellent' : (adminStats.attendanceRate || 0) > 85 ? 'good' : 'warning'"
           :statusText="(adminStats.attendanceRate || 0) > 95 ? 'Excellent' : (adminStats.attendanceRate || 0) > 85 ? 'Good' : 'Needs Attention'"
           route="attendances.index" :loading="loading" />
-
-        <UnifiedStatsCard :value="adminStats.workReportsCount || 0" label="Work Reports" description="This month"
-          :icon="ChartBarIcon" variant="primary" :trend="adminStats.workReportsTrend || 0"
-          :status="(adminStats.workReportsCount || 0) > 50 ? 'excellent' : (adminStats.workReportsCount || 0) > 20 ? 'good' : 'warning'"
-          :statusText="(adminStats.workReportsCount || 0) > 50 ? 'High Activity' : (adminStats.workReportsCount || 0) > 20 ? 'Active' : 'Low Activity'"
-          route="work-reports.index" :loading="loading" />
 
         <UnifiedStatsCard :value="adminStats.successfulCalls || 0" label="Successful Calls" description="This month"
           :icon="ArrowTrendingUpIcon" variant="success" :trend="adminStats.successfulCallsTrend || 0"
@@ -143,7 +133,7 @@
               </button>
             </template>
 
-            <div class="grid grid-cols-3 gap-4 text-center">
+            <div class="grid grid-cols-2 gap-4 text-center">
               <div class="p-4 bg-yellow-50 rounded-lg">
                 <div class="text-2xl font-bold text-yellow-600">{{ pendingApprovals.filter(a => a.type ===
                   'leave').length }}</div>
@@ -153,11 +143,6 @@
                 <div class="text-2xl font-bold text-teal-600">{{ pendingApprovals.filter(a => a.type ===
                   'timesheet').length }}</div>
                 <div class="text-sm text-gray-600">Timesheets</div>
-              </div>
-              <div class="p-4 bg-purple-50 rounded-lg">
-                <div class="text-2xl font-bold text-purple-600">{{ pendingApprovals.filter(a => a.type ===
-                  'competency-assessment').length }}</div>
-                <div class="text-sm text-gray-600">Assessments</div>
               </div>
             </div>
           </UnifiedCard>
@@ -171,65 +156,6 @@
           <!-- Break Monitoring Dashboard -->
           <BreakMonitoringWidget :break-violations="breakViolations" />
 
-          <!-- Competency Management Dashboard -->
-          <UnifiedCard title="Competency Management" description="Track and manage employee competencies"
-            :icon="AcademicCapIcon" iconVariant="primary" variant="elevated">
-            <template #headerActions>
-              <button @click="navigateTo('assessment-dashboard')"
-                class="inline-flex items-center px-4 py-2 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors shadow-lg shadow-teal-500/25">
-                View Details
-                <ChevronRightIcon class="w-4 h-4 ml-1" />
-              </button>
-            </template>
-
-            <!-- Competency Metrics Grid -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div class="text-center p-4 bg-green-50 rounded-xl border border-green-100">
-                <div class="text-2xl font-bold text-green-600">{{ adminStats.completedAssessmentsThisMonth || 0 }}</div>
-                <div class="text-xs text-gray-600 mt-1">Completed</div>
-              </div>
-              <div class="text-center p-4 bg-orange-50 rounded-xl border border-orange-100">
-                <div class="text-2xl font-bold text-orange-600">{{ adminStats.pendingAssessments || 0 }}</div>
-                <div class="text-xs text-gray-600 mt-1">Pending</div>
-              </div>
-              <div class="text-center p-4 bg-purple-50 rounded-xl border border-purple-100">
-                <div class="text-2xl font-bold text-purple-600">{{ adminStats.activeAssessmentCycles || 0 }}</div>
-                <div class="text-xs text-gray-600 mt-1">Active Cycles</div>
-              </div>
-              <div class="text-center p-4 bg-teal-50 rounded-xl border border-teal-100">
-                <div class="text-2xl font-bold text-teal-600">{{ adminStats.averageRating || '-' }}</div>
-                <div class="text-xs text-gray-600 mt-1">Avg Rating</div>
-              </div>
-            </div>
-
-            <!-- Recent Activity -->
-            <!-- <div class="space-y-3">
-              <h3 class="text-sm font-medium text-gray-900 mb-3">Recent Competency Activity</h3>
-              <div class="space-y-2">
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div class="flex items-center space-x-3">
-                    <div class="w-2 h-2 bg-green-400 rounded-full"></div>
-                    <span class="text-sm text-gray-700">Q4 Performance Review cycle started</span>
-                  </div>
-                  <span class="text-xs text-gray-500">2 hours ago</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div class="flex items-center space-x-3">
-                    <div class="w-2 h-2 bg-teal-400 rounded-full"></div>
-                    <span class="text-sm text-gray-700">5 new assessments submitted</span>
-                  </div>
-                  <span class="text-xs text-gray-500">4 hours ago</span>
-                </div>
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div class="flex items-center space-x-3">
-                    <div class="w-2 h-2 bg-purple-400 rounded-full"></div>
-                    <span class="text-sm text-gray-700">Leadership competency updated</span>
-                  </div>
-                  <span class="text-xs text-gray-500">1 day ago</span>
-                </div>
-              </div>
-            </div> -->
-          </UnifiedCard>
         </div>
 
         <!-- Right Column: Quick Actions & Insights -->
@@ -238,29 +164,11 @@
           <!-- Quick Actions -->
           <UnifiedCard title="Quick Actions" description="Common tasks" :icon="PlusIcon" iconVariant="primary">
             <div class="space-y-3">
-              <button @click="navigateTo('competencies.create')"
-                class="w-full flex items-center justify-between px-4 py-3 bg-gradient-to-r from-teal-500 to-teal-600 text-white rounded-xl hover:from-teal-600 hover:to-teal-700 transition-all group shadow-lg shadow-teal-500/25">
-                <div class="flex items-center">
-                  <AcademicCapIcon class="w-5 h-5 mr-3" />
-                  <span class="font-medium">Add Competency</span>
-                </div>
-                <ChevronRightIcon class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-
               <button @click="navigateTo('employees.index')"
                 class="w-full flex items-center justify-between px-4 py-3 bg-gray-50 text-gray-700 rounded-xl hover:bg-gray-100 transition-all group">
                 <div class="flex items-center">
                   <UsersIcon class="w-5 h-5 mr-3" />
                   <span class="font-medium">Manage Employees</span>
-                </div>
-                <ChevronRightIcon class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-
-              <button @click="navigateTo('assessment-cycles.create')"
-                class="w-full flex items-center justify-between px-4 py-3 bg-gray-50 text-gray-700 rounded-xl hover:bg-gray-100 transition-all group">
-                <div class="flex items-center">
-                  <PlusIcon class="w-5 h-5 mr-3" />
-                  <span class="font-medium">New Assessment Cycle</span>
                 </div>
                 <ChevronRightIcon class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
@@ -355,13 +263,13 @@
     <!-- Idea Box Modal -->
     <Teleport to="body">
         <IdeaBoxModal v-if="showIdeaBox" :categories="{
-            lead_conversion:  '📞 Lead Conversion',
-            sales_strategy:   '📈 Sales Strategy',
-            client_retention: '🤝 Client Retention',
-            tax_consultation: '🧾 Tax Consultation',
-            payment_process:  '💳 Payment Process',
-            team_process:     '👥 Team Process',
-            other:            '💡 Other',
+            lead_conversion:  'ðŸ“ž Lead Conversion',
+            sales_strategy:   'ðŸ“ˆ Sales Strategy',
+            client_retention: 'ðŸ¤ Client Retention',
+            tax_consultation: 'ðŸ§¾ Tax Consultation',
+            payment_process:  'ðŸ’³ Payment Process',
+            team_process:     'ðŸ‘¥ Team Process',
+            other:            'ðŸ’¡ Other',
         }" @close="showIdeaBox = false" />
     </Teleport>
 
@@ -442,7 +350,7 @@
         <div class="fixed inset-0 bg-black bg-opacity-75" @click="showVideoModal = false"></div>
         <div class="relative bg-white rounded-lg shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
           <div class="flex justify-between items-center p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
-            <h3 class="text-2xl font-bold text-gray-900">🎯 Objection Crusher - Training Video</h3>
+            <h3 class="text-2xl font-bold text-gray-900">ðŸŽ¯ Objection Crusher - Training Video</h3>
             <button
               @click="showVideoModal = false"
               class="text-gray-400 hover:text-gray-600 transition-colors"
@@ -538,7 +446,6 @@
     ClockIcon,
     UsersIcon,
     ExclamationTriangleIcon,
-    AcademicCapIcon,
     ChatBubbleLeftRightIcon,
     CheckCircleIcon,
     ArrowPathIcon,
@@ -653,10 +560,10 @@
   // Computed properties
   const isAdmin = computed(() => {
     const result = Array.isArray(userRoles.value) && userRoles.value.includes('Admin');
-    console.log('🔍 Dashboard - User:', user.value);
-    console.log('🔍 Dashboard - Roles:', userRoles.value);
-    console.log('🔍 Dashboard - Is Admin:', result);
-    console.log('🔍 Dashboard - Which dashboard will show:', result ? 'Admin' : 'Employee');
+    console.log('ðŸ” Dashboard - User:', user.value);
+    console.log('ðŸ” Dashboard - Roles:', userRoles.value);
+    console.log('ðŸ” Dashboard - Is Admin:', result);
+    console.log('ðŸ” Dashboard - Which dashboard will show:', result ? 'Admin' : 'Employee');
     return result;
   });
 
@@ -807,7 +714,7 @@
       });
 
       if (response.data.success) {
-        //console.log('🎯 Clock in/out successful, response:', response.data);
+        //console.log('ðŸŽ¯ Clock in/out successful, response:', response.data);
         
         // Update local state immediately without full refresh
         await updateAttendanceStatus();
@@ -839,7 +746,7 @@
     try {
       // First, verify the current status via API
       const statusCheck = await axios.get('/api/attendance/current');
-      //console.log('🔍 API status check before reload:', statusCheck.data);
+      //console.log('ðŸ” API status check before reload:', statusCheck.data);
       
       // Use Inertia to reload only the attendance-related props
       await router.reload({ 
@@ -848,7 +755,7 @@
         preserveState: true
       });
       
-      //console.log('✅ Attendance status updated via Inertia reload');
+      //console.log('âœ… Attendance status updated via Inertia reload');
     } catch (error) {
       console.error('Failed to update attendance status:', error);
       // Fallback to page reload if Inertia reload fails
@@ -912,28 +819,28 @@
 
   // Birthday popup logic
   const checkAndShowBirthdayPopup = () => {
-    console.log('🎂 Dashboard: Full birthday data:', props.birthdayData);
-    console.log('🎂 Dashboard: Current user birthday:', props.birthdayData?.currentUserBirthday);
-    console.log('🎂 Dashboard: Today\'s birthdays:', props.birthdayData?.todaysBirthdays);
-    console.log('🎂 Dashboard: Today\'s birthdays COUNT:', props.birthdayData?.todaysBirthdays?.length || 0);
-    console.log('🎂 Dashboard: Today\'s birthdays ARRAY:', JSON.stringify(props.birthdayData?.todaysBirthdays));
-    console.log('🎂 Dashboard: Upcoming birthdays COUNT:', props.birthdayData?.upcomingBirthdays?.length || 0);
-    console.log('🎂 Dashboard: User info:', user.value);
-    console.log('🎂 Dashboard: User employee:', user.value?.employee);
+    console.log('ðŸŽ‚ Dashboard: Full birthday data:', props.birthdayData);
+    console.log('ðŸŽ‚ Dashboard: Current user birthday:', props.birthdayData?.currentUserBirthday);
+    console.log('ðŸŽ‚ Dashboard: Today\'s birthdays:', props.birthdayData?.todaysBirthdays);
+    console.log('ðŸŽ‚ Dashboard: Today\'s birthdays COUNT:', props.birthdayData?.todaysBirthdays?.length || 0);
+    console.log('ðŸŽ‚ Dashboard: Today\'s birthdays ARRAY:', JSON.stringify(props.birthdayData?.todaysBirthdays));
+    console.log('ðŸŽ‚ Dashboard: Upcoming birthdays COUNT:', props.birthdayData?.upcomingBirthdays?.length || 0);
+    console.log('ðŸŽ‚ Dashboard: User info:', user.value);
+    console.log('ðŸŽ‚ Dashboard: User employee:', user.value?.employee);
     
     if (props.birthdayData?.currentUserBirthday) {
       // Show popup after a short delay to let the page load
       setTimeout(() => {
-        console.log('🎂 Dashboard: Showing birthday popup for:', props.birthdayData.currentUserBirthday.user.name);
+        console.log('ðŸŽ‚ Dashboard: Showing birthday popup for:', props.birthdayData.currentUserBirthday.user.name);
         showBirthdayPopup.value = true;
       }, 1000);
     } else {
-      console.log('🎂 Dashboard: No current user birthday found');
+      console.log('ðŸŽ‚ Dashboard: No current user birthday found');
     }
   };
 
   const closeBirthdayPopup = () => {
-    console.log('🎂 Dashboard: Closing birthday popup');
+    console.log('ðŸŽ‚ Dashboard: Closing birthday popup');
     showBirthdayPopup.value = false;
   };
 
@@ -945,7 +852,7 @@
 
   // Check if user should see video on first login
   const checkFirstLogin = () => {
-    // Auto-show disabled — video can be triggered manually via "Watch Training Video" button
+    // Auto-show disabled â€” video can be triggered manually via "Watch Training Video" button
     return;
     const hasWatched = localStorage.getItem('objection_crusher_video_watched');
     if (!hasWatched) {
@@ -961,7 +868,7 @@
     try {
       const response = await fetch('/test-birthday');
       const data = await response.json();
-      console.log('🎂 Birthday test result:', data);
+      console.log('ðŸŽ‚ Birthday test result:', data);
       
       // Refresh the page to see the birthday modal
       setTimeout(() => {
@@ -976,7 +883,7 @@
     try {
       const response = await fetch('/reset-birthday');
       const data = await response.json();
-      console.log('🎂 Birthday reset result:', data);
+      console.log('ðŸŽ‚ Birthday reset result:', data);
       
       // Refresh the page
       setTimeout(() => {
@@ -1025,14 +932,14 @@
   // Example: place inside <script setup> or mounted() of a component
 window.EchoReady?.then((echo) => {
     if (!echo) {
-        console.warn('Echo not initialized – cannot listen to events');
+        console.warn('Echo not initialized â€“ cannot listen to events');
         return;
     }
 
-    // Public channel – works without auth, perfect for quick testing
+    // Public channel â€“ works without auth, perfect for quick testing
     echo.channel('public-test')
         .listen('.TestEvent', (payload) => {
-            console.log('📡 Public TestEvent received 👉', payload);
+            console.log('ðŸ“¡ Public TestEvent received ðŸ‘‰', payload);
         });
 });
 
