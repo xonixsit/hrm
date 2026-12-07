@@ -106,26 +106,27 @@ const getUnreadCount = (conversationId) => {
     return unreadCounts.value[conversationId] || 0;
 };
 
+const sanitize = (html) => DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+
+// Plain-text preview for rich-text message bodies: sanitize, then extract text
+const previewText = (html) => {
+    if (!html) return '';
+    const clean = sanitize(html);
+    const el = document.createElement('div');
+    el.innerHTML = clean;
+    return el.textContent || el.innerText || '';
+};
+
 // Get last message preview for recent chats display
 const getLastMessagePreview = (user) => {
     const recent = conversations.value.find(c => c.type === 'private' && c.other_user?.id === user.id);
-    return recent?.last_message?.message || 'No messages yet';
+    return previewText(recent?.last_message?.message || '');
 };
 
 // Get unread count for a user's recent chat
 const getUserUnreadCount = (userId) => {
     const recent = conversations.value.find(c => c.type === 'private' && c.other_user?.id === userId);
     return recent ? getUnreadCount(recent.id) : 0;
-};
-
-const sanitize = (html) => DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
-
-// Plain-text preview for rich-text message bodies: sanitize, then extract text
-const previewText = (html) => {
-    const clean = sanitize(html || '');
-    const el = document.createElement('div');
-    el.innerHTML = clean;
-    return el.textContent || '';
 };
 
 // Display helpers
@@ -408,7 +409,7 @@ onUnmounted(() => {
                                         {{ user.employee?.position || user.employee?.department || user.email }}
                                     </p>
                                     <p class="text-[11px] text-gray-400 dark:text-gray-500 truncate mt-0.5">
-                                        {{ truncate(getLastMessagePreview(user)) }}
+                                        {{ truncate(getLastMessagePreview(user)) || 'No messages yet' }}
                                     </p>
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0">
