@@ -26,7 +26,8 @@
           <button @click="showIdeaBox = true"
             class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
             style="background:linear-gradient(135deg,#006970,#00a9b4)">
-            ðŸ’¡ Share an Idea
+            <LightBulbIcon class="w-4 h-4" />
+            Share an Idea
           </button>
           <button @click="$inertia.visit(route('referrals.create'))"
             class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
@@ -455,7 +456,8 @@
     CogIcon,
     ArrowTrendingUpIcon,
     QuestionMarkCircleIcon,
-    ShieldExclamationIcon
+    ShieldExclamationIcon,
+    LightBulbIcon
   } from '@heroicons/vue/24/outline';
 
   import { CakeIcon } from '@heroicons/vue/24/solid';
